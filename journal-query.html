@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JournalQuery · 期刊分区与影响因子查询</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,500;8..60,600;8..60,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#faf8f3;
+    --bg-paper:#fffef9;
+    --ink:#1a1a1a;
+    --ink-soft:#3a3a3a;
+    --ink-muted:#6b6b6b;
+    --rule:#d4cfc0;
+    --rule-soft:#e8e3d5;
+    --accent:#8b1a1a;
+    --accent-soft:#b85450;
+    --q1:#1f5f3f;
+    --q2:#3a7a52;
+    --q3:#b08a1a;
+    --q4:#a04020;
+    --highlight:#fef3c7;
+    --live:#1f5f3f;
+    --demo:#b08a1a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px}
+  body{
+    font-family:'Source Serif 4','Charter','Georgia',serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.55;
+    font-feature-settings:"liga","kern","onum";
+    min-height:100vh;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(139,26,26,0.02), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(31,95,63,0.02), transparent 40%);
+  }
+  .container{max-width:1180px;margin:0 auto;padding:0 32px}
+
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* ===== Header ===== */
+  header.top{
+    border-bottom:2px solid var(--ink);
+    background:var(--bg-paper);
+    padding:14px 0;
+  }
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .brand{display:flex;align-items:baseline;gap:14px}
+  .brand-mark{
+    font-family:'Source Serif 4',serif;
+    font-weight:700;
+    font-size:1.65rem;
+    letter-spacing:-0.01em;
+    color:var(--accent);
+    font-style:italic;
+  }
+  .brand-mark::before{content:"❦ ";font-style:normal;color:var(--ink)}
+  .brand-sub{
+    font-size:0.78rem;
+    color:var(--ink-muted);
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    border-left:1px solid var(--rule);
+    padding-left:14px;
+  }
+  .top-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .mode-badge{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.66rem;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    padding:4px 9px;
+    border-radius:2px;
+    color:#fff;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .mode-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;opacity:0.85}
+  .mode-badge.demo{background:var(--demo)}
+  .mode-badge.live{background:var(--live)}
+  .icon-btn{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.74rem;
+    padding:6px 12px;
+    background:var(--bg);
+    border:1px solid var(--rule);
+    border-radius:2px;
+    cursor:pointer;
+    color:var(--ink-soft);
+    transition:all 0.15s;
+  }
+  .icon-btn:hover{border-color:var(--ink);color:var(--ink)}
+  .top-meta{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.7rem;
+    color:var(--ink-muted);
+    text-align:right;
+    line-height:1.5;
+  }
+  .top-meta strong{color:var(--ink-soft);font-weight:500}
+
+  /* ===== View nav ===== */
+  .view-nav{
+    background:var(--bg-paper);
+    border-bottom:1px solid var(--rule);
+  }
+  .view-nav-inner{display:flex;gap:0}
+  .view-link{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    padding:11px 18px;
+    background:none;border:none;
+    border-bottom:2px solid transparent;
+    color:var(--ink-muted);
+    cursor:pointer;
+    transition:all 0.15s;
+  }
+  .view-link:hover{color:var(--ink)}
+  .view-link.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .view-link .badge-count{
+    display:inline-block;min-width:16px;padding:0 5px;margin-left:6px;
+    background:var(--accent);color:#fff;border-radius:99px;
+    font-size:0.62rem;line-height:16px;text-align:center;
+  }
+
+  /* ===== Hero ===== */
+  .hero{padding:40px 0 28px;border-bottom:1px solid var(--rule)}
+  .hero-eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.7rem;text-transform:uppercase;letter-spacing:0.18em;
+    color:var(--accent);margin-bottom:12px;
+  }
+  h1.hero-title{
+    font-size:2.2rem;font-weight:600;letter-spacing:-0.02em;line-height:1.15;
+    max-width:780px;margin-bottom:14px;
+  }
+  h1.hero-title em{font-style:italic;color:var(--accent)}
+  .hero-desc{font-size:1rem;color:var(--ink-soft);max-width:700px;line-height:1.6}
+  .hero-desc a{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+
+  /* ===== Source banner ===== */
+  .source-banner{
+    margin-top:18px;padding:11px 16px;border-radius:2px;
+    font-size:0.86rem;display:flex;gap:10px;align-items:flex-start;line-height:1.5;
+  }
+  .source-banner.demo{background:#fdf6e3;border:1px solid var(--demo);color:#6b5410}
+  .source-banner.live{background:#eef5f0;border:1px solid var(--live);color:#1f4a33}
+  .source-banner b{font-weight:600}
+  .source-banner .sb-icon{font-size:1rem;flex-shrink:0}
+  .source-banner a{color:inherit;text-decoration:underline;cursor:pointer}
+
+  /* ===== Search ===== */
+  .search-section{padding:28px 0 24px;border-bottom:1px solid var(--rule)}
+  .search-box{
+    background:var(--bg-paper);border:1px solid var(--ink);border-radius:2px;
+    box-shadow:3px 3px 0 var(--rule);
+  }
+  .search-tabs{display:flex;border-bottom:1px solid var(--rule);background:var(--bg)}
+  .search-tab{
+    padding:10px 20px;font-family:'JetBrains Mono',monospace;font-size:0.72rem;
+    text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted);
+    background:none;border:none;border-right:1px solid var(--rule);cursor:pointer;transition:all 0.15s;
+  }
+  .search-tab:hover{color:var(--ink)}
+  .search-tab.active{background:var(--bg-paper);color:var(--accent);font-weight:500;position:relative}
+  .search-tab.active::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--accent)}
+  .search-tab:disabled{opacity:0.4;cursor:not-allowed}
+  .search-body{padding:22px 24px}
+  .search-input-row{display:flex;gap:12px;align-items:stretch}
+  .search-input-wrap{flex:1;position:relative}
+  .search-input{
+    width:100%;font-family:'Source Serif 4',serif;font-size:1.1rem;
+    padding:12px 14px 12px 40px;background:var(--bg);border:1px solid var(--rule);
+    border-radius:2px;color:var(--ink);transition:border-color 0.15s;
+  }
+  .search-input:focus{outline:none;border-color:var(--accent);background:#fff}
+  .search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--ink-muted);font-size:1rem}
+  .search-btn{
+    font-family:'Source Serif 4',serif;font-size:0.95rem;padding:0 24px;
+    background:var(--ink);color:var(--bg-paper);border:none;border-radius:2px;cursor:pointer;
+    letter-spacing:0.02em;transition:background 0.15s;min-width:110px;
+  }
+  .search-btn:hover{background:var(--accent)}
+  .search-btn:disabled{opacity:0.6;cursor:wait}
+
+  .autocomplete{
+    position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--bg-paper);
+    border:1px solid var(--ink);border-radius:2px;box-shadow:3px 3px 0 var(--rule);
+    z-index:20;max-height:320px;overflow-y:auto;display:none;
+  }
+  .autocomplete.show{display:block}
+  .autocomplete-item{
+    padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--rule-soft);font-size:0.95rem;
+    display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  }
+  .autocomplete-item:last-child{border-bottom:none}
+  .autocomplete-item:hover,.autocomplete-item.active{background:var(--highlight)}
+  .autocomplete-item .ac-name{font-style:italic;color:var(--ink)}
+  .autocomplete-item .ac-meta{font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--ink-muted);white-space:nowrap}
+
+  .filter-row{
+    margin-top:16px;padding-top:16px;border-top:1px dashed var(--rule);
+    display:flex;gap:18px;flex-wrap:wrap;align-items:center;
+  }
+  .filter-row.disabled{opacity:0.4;pointer-events:none}
+  .filter-label{font-family:'JetBrains Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted)}
+  .filter-chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    font-family:'JetBrains Mono',monospace;font-size:0.72rem;padding:5px 11px;background:var(--bg);
+    border:1px solid var(--rule);border-radius:99px;cursor:pointer;color:var(--ink-soft);transition:all 0.15s;
+  }
+  .chip:hover{border-color:var(--ink-soft)}
+  .chip.active{background:var(--ink);color:var(--bg-paper);border-color:var(--ink)}
+
+  /* ===== Results ===== */
+  .results-section{padding:28px 0 60px}
+  .results-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px;gap:16px;flex-wrap:wrap}
+  .results-count{font-family:'Source Serif 4',serif;font-style:italic;color:var(--ink-muted);font-size:0.95rem}
+  .results-count strong{font-style:normal;color:var(--ink);font-weight:600}
+  .results-tools{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .sort-control{display:flex;gap:10px;align-items:baseline;font-size:0.85rem}
+  .sort-control label{font-family:'JetBrains Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted)}
+  .sort-control select{
+    font-family:'Source Serif 4',serif;font-size:0.9rem;background:transparent;border:none;
+    border-bottom:1px solid var(--rule);padding:2px 4px;color:var(--ink);cursor:pointer;
+  }
+  .sort-control select:focus{outline:none;border-bottom-color:var(--accent)}
+
+  .result-table{width:100%;background:var(--bg-paper);border:1px solid var(--ink);border-collapse:collapse}
+  .result-table thead{background:var(--bg);border-bottom:2px solid var(--ink)}
+  .result-table th{
+    text-align:left;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:0.7rem;
+    text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-soft);font-weight:500;border-right:1px solid var(--rule);
+  }
+  .result-table th:last-child{border-right:none}
+  .result-table td{
+    padding:12px 14px;border-bottom:1px solid var(--rule-soft);border-right:1px solid var(--rule-soft);
+    vertical-align:top;font-size:0.92rem;
+  }
+  .result-table td:last-child{border-right:none}
+  .result-table tbody tr{transition:background 0.1s}
+  .result-table tbody tr:hover,.result-table tbody tr:focus-within{background:var(--highlight)}
+  .result-table tbody tr.row-open:focus{outline:2px solid var(--accent);outline-offset:-2px}
+  .result-table tbody tr:last-child td{border-bottom:none}
+  .col-actions{width:64px;text-align:center}
+
+  .row-clickable{cursor:pointer}
+  .mini-btn{
+    background:none;border:1px solid transparent;border-radius:3px;cursor:pointer;
+    font-size:1.05rem;line-height:1;padding:3px 5px;color:var(--ink-muted);transition:all 0.12s;
+  }
+  .mini-btn:hover{border-color:var(--rule);color:var(--ink)}
+  .star-btn.on{color:var(--demo)}
+  .cmp-check{width:15px;height:15px;cursor:pointer;accent-color:var(--accent)}
+
+  .jrn-name{font-style:italic;font-weight:500;color:var(--ink);font-size:1rem;line-height:1.3;margin-bottom:3px}
+  .jrn-publisher{font-size:0.78rem;color:var(--ink-muted)}
+  .jrn-issn{font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--ink-soft)}
+  .jif{font-family:'JetBrains Mono',monospace;font-size:1.05rem;font-weight:500;color:var(--ink)}
+  .jif-trend{font-size:0.72rem;color:var(--ink-muted);margin-left:4px}
+  .jif-trend.up{color:var(--q1)}
+  .jif-trend.down{color:var(--accent)}
+  .jif-na{color:var(--ink-muted);font-style:italic;font-size:0.85rem}
+
+  .src-tag{
+    display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.6rem;
+    padding:1px 5px;border-radius:2px;letter-spacing:0.04em;vertical-align:middle;margin-left:6px;color:#fff;
+  }
+  .src-tag.demo{background:var(--demo)}
+  .src-tag.live{background:var(--live)}
+
+  .q-badge{
+    display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.72rem;font-weight:500;
+    padding:3px 8px;border-radius:2px;color:#fff;letter-spacing:0.04em;min-width:28px;text-align:center;
+  }
+  .q-1{background:var(--q1)}
+  .q-2{background:var(--q2)}
+  .q-3{background:var(--q3)}
+  .q-4{background:var(--q4)}
+  .q-0{background:var(--ink-muted)}
+  .q-cas-tag{display:block;font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--ink-muted);margin-top:4px}
+  .top-tag{
+    display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.62rem;padding:1px 5px;
+    background:var(--accent);color:#fff;margin-left:5px;letter-spacing:0.04em;vertical-align:middle;
+  }
+  .subject-tags{display:flex;flex-direction:column;gap:3px}
+  .subject-tag{font-size:0.8rem;color:var(--ink-soft);line-height:1.3}
+  .subject-tag-primary{color:var(--ink);font-weight:500}
+
+  .empty{text-align:center;padding:60px 20px;color:var(--ink-muted);font-style:italic}
+  .empty-icon{font-size:2.4rem;margin-bottom:12px;color:var(--rule)}
+  .empty .hint{display:block;margin-top:10px;font-size:0.85rem;font-style:normal;font-family:'JetBrains Mono',monospace}
+
+  /* ===== Compare view ===== */
+  .compare-table{width:100%;border-collapse:collapse;background:var(--bg-paper);border:1px solid var(--ink)}
+  .compare-table th,.compare-table td{border:1px solid var(--rule);padding:11px 13px;font-size:0.9rem;vertical-align:top}
+  .compare-table th{background:var(--bg);font-style:italic;font-weight:500}
+  .compare-table .rowhead{
+    font-family:'JetBrains Mono',monospace;font-size:0.66rem;text-transform:uppercase;
+    letter-spacing:0.06em;color:var(--ink-muted);background:var(--bg);font-style:normal;white-space:nowrap;
+  }
+  .compare-table td.best{background:#eef5f0;font-weight:600}
+
+  /* ===== Modal (shared) ===== */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(26,26,26,0.4);backdrop-filter:blur(2px);
+    display:none;align-items:flex-start;justify-content:center;z-index:100;padding:40px 20px;overflow-y:auto;
+  }
+  .modal-overlay.show{display:flex}
+  .modal{
+    background:var(--bg-paper);border:1px solid var(--ink);box-shadow:6px 6px 0 var(--rule);
+    max-width:880px;width:100%;border-radius:2px;animation:slideIn 0.2s ease-out;
+  }
+  .modal.narrow{max-width:540px}
+  @keyframes slideIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+  .modal-header{padding:22px 28px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+  .modal-title{font-size:1.5rem;font-style:italic;font-weight:500;line-height:1.25;margin-bottom:6px}
+  .modal-subtitle{font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--ink-muted)}
+  .modal-close{
+    background:none;border:1px solid var(--rule);width:32px;height:32px;border-radius:2px;cursor:pointer;
+    color:var(--ink-soft);font-size:1.2rem;line-height:1;flex-shrink:0;
+  }
+  .modal-close:hover{background:var(--bg);border-color:var(--ink)}
+  .modal-body{padding:24px 28px}
+  .modal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+  .act-btn{
+    font-family:'JetBrains Mono',monospace;font-size:0.72rem;padding:7px 14px;background:var(--bg);
+    border:1px solid var(--ink);border-radius:2px;cursor:pointer;color:var(--ink);transition:all 0.15s;
+  }
+  .act-btn:hover{background:var(--ink);color:var(--bg-paper)}
+  .act-btn.primary{background:var(--ink);color:var(--bg-paper)}
+  .act-btn.primary:hover{background:var(--accent);border-color:var(--accent)}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-bottom:26px;border:1px solid var(--rule);background:var(--bg)}
+  .stat-cell{padding:14px 16px;border-right:1px solid var(--rule)}
+  .stat-cell:last-child{border-right:none}
+  .stat-label{font-family:'JetBrains Mono',monospace;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-muted);margin-bottom:4px}
+  .stat-value{font-size:1.35rem;font-weight:600;color:var(--ink);line-height:1.1}
+  .stat-sub{font-size:0.72rem;color:var(--ink-muted);margin-top:2px}
+
+  .section-title{
+    font-family:'JetBrains Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.12em;
+    color:var(--accent);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--rule);
+  }
+  .detail-section{margin-bottom:24px}
+  .detail-table{width:100%;border-collapse:collapse;font-size:0.92rem}
+  .detail-table th{
+    text-align:left;padding:8px 10px;background:var(--bg);font-family:'JetBrains Mono',monospace;font-size:0.68rem;
+    text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);font-weight:500;border:1px solid var(--rule);
+  }
+  .detail-table td{padding:9px 10px;border:1px solid var(--rule);vertical-align:middle}
+  .detail-table td.num{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+
+  .history-bars{display:flex;align-items:flex-end;gap:14px;height:120px;padding:14px;background:var(--bg);border:1px solid var(--rule);margin-bottom:8px}
+  .history-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+  .bar-fill{width:100%;background:linear-gradient(180deg,var(--accent),var(--accent-soft));border-bottom:1px solid var(--ink);position:relative;min-height:2px;transition:height 0.4s ease-out}
+  .bar-fill::before{content:attr(data-value);position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--ink);font-weight:500}
+  .bar-label{font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--ink-muted)}
+
+  .meta-list{display:grid;grid-template-columns:140px 1fr;gap:6px 14px;font-size:0.9rem}
+  .meta-list dt{font-family:'JetBrains Mono',monospace;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-muted);padding-top:2px}
+  .meta-list dd{color:var(--ink-soft)}
+  .meta-list dd a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+
+  /* ===== Settings form ===== */
+  .form-field{margin-bottom:18px}
+  .form-field label{display:block;font-family:'JetBrains Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);margin-bottom:6px}
+  .form-field input[type=text],.form-field input[type=password]{
+    width:100%;font-family:'JetBrains Mono',monospace;font-size:0.9rem;padding:9px 11px;
+    background:var(--bg);border:1px solid var(--rule);border-radius:2px;color:var(--ink);
+  }
+  .form-field input:focus{outline:none;border-color:var(--accent);background:#fff}
+  .form-field .field-hint{font-size:0.78rem;color:var(--ink-muted);margin-top:5px;line-height:1.5}
+  .form-field .field-hint a{color:var(--accent)}
+  .toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+  .toggle-row input{width:16px;height:16px;accent-color:var(--accent)}
+  .toggle-row label{font-size:0.92rem;margin:0;text-transform:none;letter-spacing:0;font-family:'Source Serif 4',serif;color:var(--ink)}
+  .conn-status{font-family:'JetBrains Mono',monospace;font-size:0.78rem;margin-top:10px;min-height:1.2em}
+  .conn-status.ok{color:var(--live)}
+  .conn-status.err{color:var(--accent)}
+  .callout{background:#fdf6e3;border:1px solid var(--demo);border-radius:2px;padding:12px 14px;font-size:0.82rem;color:#6b5410;line-height:1.55;margin-bottom:20px}
+  .callout code{font-family:'JetBrains Mono',monospace;background:rgba(0,0,0,0.05);padding:1px 5px;border-radius:2px}
+
+  /* ===== Footer ===== */
+  footer{border-top:2px solid var(--ink);padding:24px 0;background:var(--bg-paper);font-size:0.82rem;color:var(--ink-muted)}
+  .footer-row{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .footer-note{max-width:680px;line-height:1.6;font-style:italic}
+  .footer-meta{font-family:'JetBrains Mono',monospace;font-size:0.72rem;text-align:right}
+
+  /* ===== Toast ===== */
+  .toast{
+    position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:var(--bg-paper);padding:11px 20px;border-radius:2px;
+    font-size:0.88rem;box-shadow:3px 3px 0 var(--accent);z-index:200;opacity:0;
+    pointer-events:none;transition:all 0.25s ease;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ===== Batch / collections / compare tools ===== */
+  .batch-row{margin-top:14px;padding-top:14px;border-top:1px dashed var(--rule);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .batch-hint{font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--ink-muted)}
+  textarea.batch-input{width:100%;min-height:160px;font-family:'JetBrains Mono',monospace;font-size:0.9rem;padding:10px 12px;background:var(--bg);border:1px solid var(--rule);border-radius:2px;color:var(--ink);resize:vertical;line-height:1.6}
+  textarea.batch-input:focus{outline:none;border-color:var(--accent);background:#fff}
+  .batch-progress{font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--ink-soft);margin-top:12px;min-height:1.2em;line-height:1.6}
+  .coll-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;padding-bottom:14px;border-bottom:1px dashed var(--rule)}
+  .coll-tools .filter-label{margin-right:2px}
+  .grp-note{font-size:0.82rem;color:var(--ink-soft);margin-top:5px;font-style:italic;line-height:1.4}
+  .grp-chip{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:0.62rem;padding:1px 7px;border-radius:99px;background:var(--q2);color:#fff;margin-left:6px;vertical-align:middle;letter-spacing:0.03em}
+  .cmp-tools{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .fav-meta{background:var(--bg);border:1px solid var(--rule);border-radius:2px;padding:12px 14px;margin-bottom:22px}
+  .fav-meta .fm-row{margin-bottom:8px}
+  .fav-meta .fm-row:last-child{margin-bottom:0}
+  .fav-meta label{display:block;font-family:'JetBrains Mono',monospace;font-size:0.64rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-muted)}
+  .fav-meta input,.fav-meta textarea{width:100%;font-family:'Source Serif 4',serif;font-size:0.9rem;padding:7px 9px;background:#fff;border:1px solid var(--rule);border-radius:2px;color:var(--ink);margin-top:4px}
+  .fav-meta input:focus,.fav-meta textarea:focus{outline:none;border-color:var(--accent)}
+  .fav-meta textarea{resize:vertical;min-height:52px;line-height:1.5}
+
+  /* ===== Print ===== */
+  @media print{
+    header.top,.view-nav,.hero,.search-section,footer,.results-tools,.col-actions,
+    .modal-overlay,.toast,.source-banner,.coll-tools,.cmp-tools,.batch-row{display:none !important}
+    body{background:#fff;color:#000}
+    .results-section{padding:0}
+    .result-table,.compare-table{box-shadow:none;border:1px solid #000;font-size:0.8rem}
+    .result-table tbody tr{cursor:auto}
+    .src-tag{border:1px solid #000}
+  }
+
+  @media (max-width:760px){
+    .container{padding:0 20px}
+    h1.hero-title{font-size:1.6rem}
+    .search-input-row{flex-direction:column}
+    .stat-grid{grid-template-columns:repeat(2,1fr)}
+    .stat-cell:nth-child(2){border-right:none}
+    .stat-cell:nth-child(1),.stat-cell:nth-child(2){border-bottom:1px solid var(--rule)}
+    .result-table thead{display:none}
+    .result-table,.result-table tbody,.result-table tr,.result-table td{display:block;width:100%}
+    .result-table tr{border-bottom:1px solid var(--rule);padding:12px}
+    .result-table td{border:none;padding:4px 0}
+    .meta-list{grid-template-columns:1fr}
+    .top-meta{text-align:left}
+  }
+</style>
+</head>
+<body>
+
+<a class="sr-only" href="#main">跳到主内容</a>
+
+<header class="top">
+  <div class="container top-row">
+    <div class="brand">
+      <div class="brand-mark">JournalQuery</div>
+      <div class="brand-sub">CAS Partition &middot; Impact Factor &middot; Lookup</div>
+    </div>
+    <div class="top-actions">
+      <span id="modeBadge" class="mode-badge demo" title="当前数据来源">DEMO 演示数据</span>
+      <button id="settingsBtn" class="icon-btn" aria-haspopup="dialog">⚙ 设置 / 数据源</button>
+    </div>
+  </div>
+</header>
+
+<nav class="view-nav" aria-label="视图切换">
+  <div class="container view-nav-inner">
+    <button class="view-link active" data-view="search">检索 Search</button>
+    <button class="view-link" data-view="collections">收藏夹 <span class="badge-count" id="favCount" hidden>0</span></button>
+    <button class="view-link" data-view="compare">对比 <span class="badge-count" id="cmpCount" hidden>0</span></button>
+  </div>
+</nav>
+
+<main id="main">
+<section class="hero">
+  <div class="container">
+    <div class="hero-eyebrow">Open Reference Tool · est. 2026</div>
+    <h1 class="hero-title">A scholarly registry for <em>journal metrics</em> — partitions, impact factors, and citation context.</h1>
+    <p class="hero-desc">查询期刊的中科院文献情报中心分区（FMS）、JCR Q 分区、影响因子（JIF）与学科归属。支持本地演示数据，或通过 <a href="https://www.easyscholar.cc/" target="_blank" rel="noopener">easyScholar</a> 合规接口实时查询真实数据。</p>
+    <div id="sourceBanner" class="source-banner demo"></div>
+  </div>
+</section>
+
+<section class="search-section">
+  <div class="container">
+    <div class="search-box">
+      <div class="search-tabs" role="tablist" aria-label="检索方式">
+        <button class="search-tab active" data-mode="name" role="tab" aria-selected="true">By Journal Name</button>
+        <button class="search-tab" data-mode="issn" role="tab" aria-selected="false">By ISSN</button>
+        <button class="search-tab" data-mode="subject" role="tab" aria-selected="false">By Subject</button>
+      </div>
+      <div class="search-body">
+        <div class="search-input-row">
+          <div class="search-input-wrap">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="searchInput" class="search-input" type="text" autocomplete="off"
+                   role="combobox" aria-expanded="false" aria-controls="autocomplete" aria-autocomplete="list"
+                   aria-label="期刊检索输入框"
+                   placeholder="e.g. Nature, Cell, JACS — 模糊匹配，支持中英文">
+            <div id="autocomplete" class="autocomplete" role="listbox" aria-label="检索建议"></div>
+          </div>
+          <button id="searchBtn" class="search-btn">Search →</button>
+        </div>
+
+        <div class="batch-row" id="batchRow" hidden>
+          <button id="batchBtn" class="icon-btn">⇊ 批量查询</button>
+          <button id="clearLiveBtn" class="icon-btn">✕ 清空工作区</button>
+          <span class="batch-hint" id="liveStatus"></span>
+        </div>
+
+        <div class="filter-row" id="subjectFilters">
+          <span class="filter-label">Subject Filter</span>
+          <div class="filter-chips" id="chipsContainer" role="group" aria-label="学科筛选">
+            <button class="chip active" data-subject="all">All</button>
+            <button class="chip" data-subject="Multidisciplinary">综合</button>
+            <button class="chip" data-subject="Chemistry">化学</button>
+            <button class="chip" data-subject="Biology">生物</button>
+            <button class="chip" data-subject="Medicine">医学</button>
+            <button class="chip" data-subject="Physics">物理</button>
+            <button class="chip" data-subject="Materials">材料</button>
+            <button class="chip" data-subject="Computer Science">计算机</button>
+            <button class="chip" data-subject="Engineering">工程</button>
+            <button class="chip" data-subject="Earth Science">地学</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="results-section">
+  <div class="container">
+    <div class="results-header">
+      <div class="results-count" aria-live="polite">
+        <span id="viewLabel">Found</span> <strong id="resultCount">0</strong> <span id="countNoun">matching records</span>
+      </div>
+      <div class="results-tools">
+        <div class="sort-control" id="sortWrap">
+          <label for="sortBy">Sort by</label>
+          <select id="sortBy">
+            <option value="jif-desc">Impact Factor (high→low)</option>
+            <option value="jif-asc">Impact Factor (low→high)</option>
+            <option value="cas-asc">CAS Partition (1→4)</option>
+            <option value="name-asc">Journal Name (A→Z)</option>
+          </select>
+        </div>
+        <button id="exportCsvBtn" class="icon-btn">↓ 导出 CSV</button>
+      </div>
+    </div>
+
+    <div id="resultsContainer"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container footer-row">
+    <div class="footer-note">
+      Disclaimer · 演示数据（标记 <span class="src-tag demo">DEMO</span>）的影响因子与分区为示例数值，<b>不得用于投稿决策</b>；正式使用请切换到实时数据源，或以中科院文献情报中心分区表官方平台、科睿唯安 JCR 为准。分区指标存在版本差异（升级版与基础版），影响因子每年由科睿唯安官方更新。
+    </div>
+    <div class="footer-meta">
+      <div>JournalQuery / Build 2026.05</div>
+      <div id="footerSource">Source: demo · 13 records</div>
+    </div>
+  </div>
+</footer>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-subtitle" id="modalSubtitle"></div>
+      </div>
+      <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsOverlay">
+  <div class="modal narrow" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="settingsTitle" style="font-style:normal;font-size:1.3rem">设置 / 数据源</div>
+        <div class="modal-subtitle">配置 easyScholar 实时查询</div>
+      </div>
+      <button class="modal-close" id="settingsClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="toggle-row">
+        <input type="checkbox" id="useLiveToggle">
+        <label for="useLiveToggle">启用实时查询（easyScholar）</label>
+      </div>
+
+      <div class="callout">
+        <b>关于 CORS：</b>浏览器直连 easyScholar 会被跨域策略拦截。请配套运行随附的
+        <code>easyscholar-proxy.py</code>（<code>python easyscholar-proxy.py</code>），并在下方「代理地址」填
+        <code>http://127.0.0.1:8787/rank</code>。若 key 已通过环境变量交给代理，下方 key 可留空。
+      </div>
+
+      <div class="form-field">
+        <label for="proxyUrlInput">代理地址 Proxy URL</label>
+        <input type="text" id="proxyUrlInput" placeholder="http://127.0.0.1:8787/rank">
+        <div class="field-hint">留空则尝试浏览器直连（多数情况会因 CORS 失败）。</div>
+      </div>
+
+      <div class="form-field">
+        <label for="secretKeyInput">easyScholar Secret Key</label>
+        <input type="password" id="secretKeyInput" placeholder="留空表示由代理服务端提供" autocomplete="off">
+        <div class="field-hint">
+          仅保存在本机浏览器 localStorage，不会上传到任何第三方。
+          注册获取：<a href="https://www.easyscholar.cc/console/user/open" target="_blank" rel="noopener">easyScholar 开放接口</a>。
+          <br>给客户部署时，建议把 key 放进代理的环境变量，此处留空，避免暴露给最终用户。
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-bottom:0">
+        <button class="act-btn primary" id="settingsSave">保存</button>
+        <button class="act-btn" id="settingsTest">测试连接</button>
+        <button class="act-btn" id="settingsClear">清除</button>
+      </div>
+      <div class="conn-status" id="connStatus" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Batch Modal -->
+<div class="modal-overlay" id="batchOverlay">
+  <div class="modal narrow" id="batchModal" role="dialog" aria-modal="true" aria-labelledby="batchTitle">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="batchTitle" style="font-style:normal;font-size:1.3rem">批量查询</div>
+        <div class="modal-subtitle">粘贴多个刊名，逐条查 easyScholar</div>
+      </div>
+      <button class="modal-close" id="batchClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-field" style="margin-bottom:10px">
+        <label for="batchInput">刊名列表（每行一个，或用逗号 / 分号分隔）</label>
+        <textarea id="batchInput" class="batch-input" placeholder="Nature Communications&#10;PLOS Pathogens&#10;cell host microbe&#10;nat methods"></textarea>
+        <div class="field-hint">会先经 Crossref 规范刊名再查 easyScholar，所以不规范的写法也能命中；命中结果累积进工作区。</div>
+      </div>
+      <div class="modal-actions" style="margin-bottom:0">
+        <button class="act-btn primary" id="batchStart">开始查询</button>
+        <button class="act-btn" id="batchCloseBtn">关闭</button>
+      </div>
+      <div class="batch-progress" id="batchProgress" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   DEMO DATA — 演示样本（示例数值，不得用于投稿决策）
+   每条带 _source:'demo'，界面上以 DEMO 角标明确标注。
+   ============================================================ */
+const DEMO_RAW = [
+  {name:"Nature",abbr:"Nature",issn:"0028-0836",eissn:"1476-4687",publisher:"Nature Portfolio",country:"United Kingdom",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:50.5,jif2022:64.8,jif2021:69.504,jif2020:49.962,jif2019:42.778,jifQ:"Q1",casOverall:1,casTop:true,subjects:[{name:"Multidisciplinary Sciences",cas:1,top:true,jcrQ:"Q1",rank:"1/73"}],h5:488,cite:"Nature 632, 245–267 (2024)"},
+  {name:"Science",abbr:"Science",issn:"0036-8075",eissn:"1095-9203",publisher:"American Association for the Advancement of Science (AAAS)",country:"United States",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:44.7,jif2022:56.9,jif2021:63.714,jif2020:47.728,jif2019:41.845,jifQ:"Q1",casOverall:1,casTop:true,subjects:[{name:"Multidisciplinary Sciences",cas:1,top:true,jcrQ:"Q1",rank:"2/73"}],h5:444,cite:"Science 384, 1102–1108 (2024)"},
+  {name:"Cell",abbr:"Cell",issn:"0092-8674",eissn:"1097-4172",publisher:"Cell Press / Elsevier",country:"United States",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:45.5,jif2022:64.5,jif2021:66.85,jif2020:41.582,jif2019:38.637,jifQ:"Q1",casOverall:1,casTop:true,subjects:[{name:"Biochemistry & Molecular Biology",cas:1,top:true,jcrQ:"Q1",rank:"1/285"},{name:"Cell Biology",cas:1,top:true,jcrQ:"Q1",rank:"1/194"}],h5:312,cite:"Cell 187, 4855–4869 (2024)"},
+  {name:"Journal of the American Chemical Society",abbr:"J. Am. Chem. Soc.",issn:"0002-7863",eissn:"1520-5126",publisher:"American Chemical Society",country:"United States",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:14.4,jif2022:15.0,jif2021:16.383,jif2020:15.419,jif2019:14.612,jifQ:"Q1",casOverall:1,casTop:true,subjects:[{name:"Chemistry, Multidisciplinary",cas:1,top:true,jcrQ:"Q1",rank:"11/178"}],h5:254,cite:"J. Am. Chem. Soc. 146, 12345 (2024)"},
+  {name:"Angewandte Chemie International Edition",abbr:"Angew. Chem. Int. Ed.",issn:"1433-7851",eissn:"1521-3773",publisher:"Wiley-VCH",country:"Germany",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:16.1,jif2022:16.6,jif2021:16.823,jif2020:15.336,jif2019:12.959,jifQ:"Q1",casOverall:1,casTop:true,subjects:[{name:"Chemistry, Multidisciplinary",cas:1,top:true,jcrQ:"Q1",rank:"8/178"}],h5:244,cite:"Angew. Chem. Int. Ed. 63, e202412345 (2024)"},
+  {name:"Advanced Materials",abbr:"Adv. Mater.",issn:"0935-9648",eissn:"1521-4095",publisher:"Wiley-VCH",country:"Germany",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:27.4,jif2022:29.4,jif2021:32.086,jif2020:30.849,jif2019:27.398,jifQ:"Q1",casOverall:1,casTop:true,subjects:[{name:"Chemistry, Multidisciplinary",cas:1,top:true,jcrQ:"Q1",rank:"5/178"},{name:"Materials Science, Multidisciplinary",cas:1,top:true,jcrQ:"Q1",rank:"5/345"},{name:"Nanoscience & Nanotechnology",cas:1,top:true,jcrQ:"Q1",rank:"4/106"}],h5:318,cite:"Adv. Mater. 36, 2401234 (2024)"},
+  {name:"The Lancet",abbr:"Lancet",issn:"0140-6736",eissn:"1474-547X",publisher:"Elsevier",country:"United Kingdom",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:98.4,jif2022:168.9,jif2021:202.731,jif2020:79.321,jif2019:60.392,jifQ:"Q1",casOverall:1,casTop:true,subjects:[{name:"Medicine, General & Internal",cas:1,top:true,jcrQ:"Q1",rank:"2/167"}],h5:502,cite:"Lancet 404, 1234–1245 (2024)"},
+  {name:"Physical Review Letters",abbr:"Phys. Rev. Lett.",issn:"0031-9007",eissn:"1079-7114",publisher:"American Physical Society",country:"United States",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:8.1,jif2022:8.6,jif2021:9.161,jif2020:9.185,jif2019:8.385,jifQ:"Q1",casOverall:2,casTop:false,subjects:[{name:"Physics, Multidisciplinary",cas:2,top:false,jcrQ:"Q1",rank:"8/85"}],h5:196,cite:"Phys. Rev. Lett. 132, 123456 (2024)"},
+  {name:"IEEE Transactions on Pattern Analysis and Machine Intelligence",abbr:"IEEE TPAMI",issn:"0162-8828",eissn:"1939-3539",publisher:"IEEE",country:"United States",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:20.8,jif2022:23.6,jif2021:24.314,jif2020:16.389,jif2019:17.861,jifQ:"Q1",casOverall:1,casTop:true,subjects:[{name:"Computer Science, Artificial Intelligence",cas:1,top:true,jcrQ:"Q1",rank:"3/144"},{name:"Engineering, Electrical & Electronic",cas:1,top:true,jcrQ:"Q1",rank:"4/275"}],h5:178,cite:"IEEE TPAMI 46, 1234 (2024)"},
+  {name:"Earth-Science Reviews",abbr:"Earth-Sci. Rev.",issn:"0012-8252",eissn:"1872-6828",publisher:"Elsevier",country:"Netherlands",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:10.8,jif2022:12.1,jif2021:12.413,jif2020:10.724,jif2019:9.724,jifQ:"Q1",casOverall:1,casTop:true,subjects:[{name:"Geosciences, Multidisciplinary",cas:1,top:true,jcrQ:"Q1",rank:"4/202"}],h5:144,cite:"Earth-Sci. Rev. 250, 104678 (2024)"},
+  {name:"PLOS ONE",abbr:"PLoS ONE",issn:"1932-6203",eissn:"1932-6203",publisher:"Public Library of Science",country:"United States",openAccess:"Gold OA",reviewType:"Single-blind",jif2023:2.9,jif2022:3.7,jif2021:3.752,jif2020:3.240,jif2019:2.740,jifQ:"Q2",casOverall:3,casTop:false,subjects:[{name:"Multidisciplinary Sciences",cas:3,top:false,jcrQ:"Q2",rank:"27/73"}],h5:188,cite:"PLoS ONE 19, e0301234 (2024)"},
+  {name:"Chemical Engineering Journal",abbr:"Chem. Eng. J.",issn:"1385-8947",eissn:"1873-3212",publisher:"Elsevier",country:"Netherlands",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:13.3,jif2022:15.1,jif2021:16.744,jif2020:13.273,jif2019:10.652,jifQ:"Q1",casOverall:1,casTop:true,subjects:[{name:"Engineering, Chemical",cas:1,top:true,jcrQ:"Q1",rank:"3/142"},{name:"Engineering, Environmental",cas:1,top:true,jcrQ:"Q1",rank:"7/55"}],h5:218,cite:"Chem. Eng. J. 482, 148921 (2024)"},
+  {name:"Bioinformatics",abbr:"Bioinformatics",issn:"1367-4803",eissn:"1460-2059",publisher:"Oxford University Press",country:"United Kingdom",openAccess:"Hybrid",reviewType:"Single-blind",jif2023:4.4,jif2022:5.8,jif2021:6.937,jif2020:6.931,jif2019:5.610,jifQ:"Q1",casOverall:2,casTop:false,subjects:[{name:"Biochemical Research Methods",cas:2,top:false,jcrQ:"Q1",rank:"8/87"},{name:"Mathematical & Computational Biology",cas:2,top:false,jcrQ:"Q1",rank:"5/63"}],h5:156,cite:"Bioinformatics 40, btae123 (2024)"}
+];
+
+/* 适配为统一内部结构 */
+function fromDemo(d){
+  const hist = [
+    {year:'2019',value:d.jif2019},{year:'2020',value:d.jif2020},
+    {year:'2021',value:d.jif2021},{year:'2022',value:d.jif2022},{year:'2023',value:d.jif2023}
+  ].filter(h => typeof h.value === 'number');
+  const avg = hist.length ? hist.reduce((s,h)=>s+h.value,0)/hist.length : null;
+  return {
+    name:d.name, abbr:d.abbr, issn:d.issn, eissn:d.eissn, publisher:d.publisher, country:d.country,
+    openAccess:d.openAccess, reviewType:d.reviewType,
+    jif:d.jif2023, jifYear:'2023', jif5: avg!=null ? +avg.toFixed(2) : null, history:hist,
+    jcrQ:d.jifQ, cas:d.casOverall, casText:d.casOverall+'区', casTop:d.casTop,
+    subjects:(d.subjects||[]).map(s=>({name:s.name,cas:s.cas,top:s.top,jcrQ:s.jcrQ,rank:s.rank})),
+    rawRanks:null, h5:d.h5, cite:d.cite, _source:'demo'
+  };
+}
+const DEMO_JOURNALS = DEMO_RAW.map(fromDemo);
+
+/* easyScholar 字段代码 → 中文标签（用于实时模式的「全部排名」表） */
+const RANK_LABELS = {
+  sci:'JCR 分区', sciif:'影响因子 (JIF)', sciif5:'5 年影响因子', sciifQuartile:'JIF 分区',
+  sciUp:'中科院升级版', sciUpTop:'中科院 Top', sciUpSmall:'中科院升级版(小类)',
+  sciBase:'中科院基础版', sciBaseSmall:'中科院基础版(小类)',
+  ssci:'SSCI 分区', ahci:'AHCI', jci:'JCI', esi:'ESI 学科', eii:'EI',
+  cssci:'CSSCI', cscd:'CSCD', pku:'北大核心', nature:'Nature Index'
+};
+
+const subjectMap = {
+  "Multidisciplinary":["Multidisciplinary"],
+  "Chemistry":["Chemistry","Biochemistry"],
+  "Biology":["Biology","Cell","Biochemistry","Biological"],
+  "Medicine":["Medicine","Medical","Clinical"],
+  "Physics":["Physics"],
+  "Materials":["Materials","Nanoscience"],
+  "Computer Science":["Computer Science","Artificial Intelligence","Computational"],
+  "Engineering":["Engineering"],
+  "Earth Science":["Geosciences","Earth","Atmospheric"]
+};
+
+/* ============================================================
+   Persistent settings + collections (localStorage)
+   ============================================================ */
+const LS_SETTINGS = 'jq_settings_v1';
+const LS_FAVS = 'jq_favorites_v1';
+const LS_LIVE  = 'jq_live_v1';
+const LIVE_TTL = 7*24*60*60*1000;  // 实时结果缓存有效期 7 天
+
+function loadSettings(){
+  try{ return Object.assign({useLive:false, proxyUrl:'', secretKey:''}, JSON.parse(localStorage.getItem(LS_SETTINGS)||'{}')); }
+  catch(e){ return {useLive:false, proxyUrl:'', secretKey:''}; }
+}
+function saveSettings(s){ localStorage.setItem(LS_SETTINGS, JSON.stringify(s)); }
+function loadFavs(){
+  try{ return JSON.parse(localStorage.getItem(LS_FAVS)||'[]'); }catch(e){ return []; }
+}
+function saveFavs(){ localStorage.setItem(LS_FAVS, JSON.stringify(state.favorites)); }
+function loadLive(){
+  try{ return JSON.parse(localStorage.getItem(LS_LIVE)||'[]'); }catch(e){ return []; }
+}
+function saveLive(){ localStorage.setItem(LS_LIVE, JSON.stringify(state.liveResults)); }
+
+const keyOf = j => (j.issn && j.issn !== '—') ? ('issn:'+j.issn) : ('name:'+(j.name||'').toLowerCase());
+const getFav = j => state.favorites.find(f=>keyOf(f)===keyOf(j));
+
+/* ============================================================
+   State
+   ============================================================ */
+let state = {
+  mode:'name', query:'', subject:'all', sort:'jif-desc',
+  view:'search',
+  groupFilter:'all',     // 收藏夹分组筛选
+  results:[],            // 当前展示列表
+  liveResults:loadLive(),// 实时查询累积的工作集（持久化 + 缓存）
+  selected:new Set(),    // 对比勾选 (keyOf)
+  favorites:loadFavs(),  // 收藏（完整快照，含 _group/_note）
+  settings:loadSettings()
+};
+
+const $ = id => document.getElementById(id);
+
+/* ============================================================
+   Toast
+   ============================================================ */
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ============================================================
+   Data source helpers
+   ============================================================ */
+function liveOn(){ return !!state.settings.useLive; }
+
+function refreshModeUI(){
+  const badge=$('modeBadge'); const banner=$('sourceBanner');
+  const issnTab=document.querySelector('.search-tab[data-mode="issn"]');
+  const subjTab=document.querySelector('.search-tab[data-mode="subject"]');
+  if(liveOn()){
+    badge.className='mode-badge live'; badge.textContent='LIVE 实时数据';
+    banner.className='source-banner live';
+    banner.innerHTML='<span class="sb-icon">◉</span><div><b>实时模式 · easyScholar</b>：输入刊名即可<b>模糊联想</b>（Crossref 提供规范刊名 + ISSN），选中后用规范全名查询真实分区与影响因子。查到的期刊累积在下方工作区。数据准确性以 easyScholar / 官方平台为准。</div>';
+    // 实时模式按刊名查询为主
+    issnTab.disabled=true; subjTab.disabled=true;
+    if(state.mode!=='name'){ switchMode('name'); }
+    $('subjectFilters').classList.add('disabled');
+    $('batchRow').hidden=false;
+    $('footerSource').textContent='Source: easyScholar (live)';
+  }else{
+    badge.className='mode-badge demo'; badge.textContent='DEMO 演示数据';
+    banner.className='source-banner demo';
+    banner.innerHTML='<span class="sb-icon">⚠</span><div><b>演示模式</b>：以下 '+DEMO_JOURNALS.length+' 条为<b>示例数值</b>，仅用于体验界面，<b>不得用于投稿决策</b>。需要真实数据请点右上角「设置」启用 easyScholar 实时查询。</div>';
+    issnTab.disabled=false; subjTab.disabled=false;
+    $('subjectFilters').classList.remove('disabled');
+    $('batchRow').hidden=true;
+    $('footerSource').textContent='Source: demo · '+DEMO_JOURNALS.length+' records';
+  }
+  updateLiveStatus();
+}
+function updateLiveStatus(){
+  const el=$('liveStatus'); if(!el) return;
+  const n=state.liveResults.length;
+  el.textContent = n ? ('工作区 '+n+' 本（已本地缓存，'+(LIVE_TTL/86400000)+' 天内不重复查询）') : '工作区为空';
+}
+
+/* ============================================================
+   easyScholar live lookup
+   ============================================================ */
+function buildLiveUrl(name){
+  const s=state.settings;
+  const base = s.proxyUrl && s.proxyUrl.trim() ? s.proxyUrl.trim() : 'https://www.easyscholar.cc/open/getPublicationRank';
+  const isProxy = !!(s.proxyUrl && s.proxyUrl.trim());
+  const params = new URLSearchParams();
+  if(isProxy){
+    params.set('name', name);
+    if(s.secretKey) params.set('key', s.secretKey);
+  }else{
+    params.set('publicationName', name);
+    params.set('secretKey', s.secretKey||'');
+  }
+  return base + (base.includes('?')?'&':'?') + params.toString();
+}
+
+function num(v){ if(v==null) return null; const m=String(v).match(/-?\d+(\.\d+)?/); return m?parseFloat(m[0]):null; }
+
+/* Crossref 期刊名联想（开放数据 + 自带 CORS + 无需 key），用于实时模式的模糊查询。
+   返回规范刊名 + ISSN + 出版商；选中后用规范全名去查 easyScholar。 */
+let pendingMeta = null;
+async function crossrefSuggest(q){
+  try{
+    const url='https://api.crossref.org/journals?query='+encodeURIComponent(q)+'&rows=8';
+    const res=await fetch(url);
+    if(!res.ok) return [];
+    const j=await res.json();
+    const items=(j.message&&j.message.items)||[];
+    return items.map(it=>({
+      title:(it.title||'').trim(),
+      issn:(it.ISSN&&it.ISSN[0])||'',
+      publisher:(it.publisher||'').trim()
+    })).filter(x=>x.title);
+  }catch(e){ return []; }
+}
+
+function normalizeLive(name, json, meta){
+  meta = meta || {};
+  const data = json && json.data ? json.data : {};
+  const all = (data.officialRank && (data.officialRank.all || data.officialRank.select)) || {};
+  const casText = all.sciUp || all.sciUpSmall || all.sciBase || null;
+  const m = casText ? String(casText).match(/([1-4])\s*区/) : null;
+  const cas = m ? parseInt(m[1]) : null;
+  const top = all.sciUpTop ? /top|是|y/i.test(String(all.sciUpTop)) : false;
+  // 汇总所有可展示的排名字段
+  const raw = {};
+  Object.keys(all).forEach(k=>{ if(all[k]!=null && all[k]!=='') raw[k]=all[k]; });
+  if(data.customRank && typeof data.customRank==='object'){
+    // best-effort：若是简单对象则并入
+    Object.keys(data.customRank).forEach(k=>{
+      const v=data.customRank[k];
+      if(typeof v==='string'||typeof v==='number') raw['custom:'+k]=v;
+    });
+  }
+  return {
+    name:name, abbr:name, issn:meta.issn||all.issn||'—', eissn:all.eissn||'',
+    publisher:meta.publisher||'—', country:'—',
+    openAccess:'—', reviewType:'—',
+    jif:num(all.sciif), jifYear:'最新', jif5:num(all.sciif5), history:[],
+    jcrQ:all.sci||all.ssci||all.sciifQuartile||null,
+    cas:cas, casText:casText, casTop:top,
+    subjects:[], rawRanks:raw, h5:null, cite:null, _source:'live'
+  };
+}
+
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+/* 核心：查一本。先查 7 天缓存，命中则不走网络（省 easyScholar 额度）。
+   返回 {journal, cached} 或抛错；journal 为 null 表示查无数据。 */
+async function fetchRank(name, meta, opts){
+  opts = opts || {};
+  const ckey = (meta && meta.issn) ? ('issn:'+meta.issn) : ('name:'+name.toLowerCase());
+  if(!opts.force){
+    const c = state.liveResults.find(x=>keyOf(x)===ckey && x._ts && (Date.now()-x._ts)<LIVE_TTL);
+    if(c) return {journal:c, cached:true};
+  }
+  const res = await fetch(buildLiveUrl(name), {method:'GET'});
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  const json = await res.json();
+  if(json.code && json.code!==200 && json.code!=='200') throw new Error(json.msg||('code '+json.code));
+  const j = normalizeLive(name, json, meta||{});
+  j._ts = Date.now();
+  const empty = j.jif==null && !j.casText && (!j.rawRanks || !Object.keys(j.rawRanks).length);
+  return {journal: empty?null:j, cached:false};
+}
+
+function upsertLive(j){
+  const k=keyOf(j);
+  state.liveResults = state.liveResults.filter(x=>keyOf(x)!==k);
+  state.liveResults.unshift(j);
+  saveLive(); updateLiveStatus();
+}
+
+async function liveLookup(name){
+  const btn=$('searchBtn'); btn.disabled=true; btn.textContent='查询中…';
+  try{
+    const r = await fetchRank(name, pendingMeta); pendingMeta=null;
+    if(!r.journal){ toast('未查到「'+name+'」的分区/影响因子数据'); }
+    else{ upsertLive(r.journal); toast(r.cached?'读取缓存：'+name:'已查到：'+name); }
+  }catch(err){
+    const proxied = !!(state.settings.proxyUrl||'').trim();
+    toast('查询失败：'+err.message + (proxied?'':'（疑似 CORS，请配置代理）'));
+  }finally{
+    btn.disabled=false; btn.textContent='Search →';
+  }
+}
+
+/* 批量查询：每条先经 Crossref 规范化再查 easyScholar，逐条带进度。 */
+async function batchLookup(rawText){
+  const names=[...new Set(String(rawText).split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean))];
+  if(!names.length){ toast('请输入至少一个刊名'); return; }
+  const prog=$('batchProgress'); const startBtn=$('batchStart');
+  startBtn.disabled=true;
+  let ok=0, cached=0; const fails=[];
+  for(let i=0;i<names.length;i++){
+    const nm=names[i];
+    prog.textContent='查询中 '+(i+1)+'/'+names.length+'：'+nm;
+    let queryName=nm, meta=null;
+    try{
+      const sug=await crossrefSuggest(nm);
+      if(sug.length){ queryName=sug[0].title; meta={issn:sug[0].issn, publisher:sug[0].publisher}; }
+      const r=await fetchRank(queryName, meta);
+      if(r.journal){ upsertLive(r.journal); ok++; if(r.cached) cached++; }
+      else fails.push(nm);
+    }catch(e){ fails.push(nm+'（'+e.message+'）'); }
+    await sleep(180);
+  }
+  prog.innerHTML='完成：成功 <b>'+ok+'</b> / '+names.length+(cached?'（其中 '+cached+' 条来自缓存）':'')+
+    (fails.length?'<br>未查到：'+fails.map(esc).join('、'):'');
+  runSearch();
+}
+
+/* ============================================================
+   Search / filter / sort
+   ============================================================ */
+function activeBaseList(){
+  if(state.view==='collections') return state.favorites.slice();
+  if(liveOn()) return state.liveResults.slice();
+  return DEMO_JOURNALS.slice();
+}
+
+function applyFilterSort(list){
+  const q=state.query.trim().toLowerCase();
+  // 收藏夹分组筛选
+  if(state.view==='collections' && state.groupFilter!=='all'){
+    if(state.groupFilter==='__none__') list=list.filter(j=>!(j._group&&String(j._group).trim()));
+    else list=list.filter(j=>(j._group||'')===state.groupFilter);
+  }
+  // 收藏夹/实时模式下不重复做模糊筛选（实时已是精确查询结果），仅 demo 检索模式筛选
+  if(state.view==='search' && !liveOn() && q){
+    if(state.mode==='issn'){
+      list=list.filter(j=>(j.issn||'').toLowerCase().includes(q)||(j.eissn||'').toLowerCase().includes(q));
+    }else if(state.mode==='subject'){
+      list=list.filter(j=>(j.subjects||[]).some(s=>s.name.toLowerCase().includes(q)));
+    }else{
+      list=list.filter(j=>(j.name||'').toLowerCase().includes(q)||(j.abbr||'').toLowerCase().includes(q)||(j.publisher||'').toLowerCase().includes(q));
+    }
+  }
+  if(state.view==='search' && !liveOn() && state.subject!=='all'){
+    const kw=subjectMap[state.subject]||[];
+    list=list.filter(j=>(j.subjects||[]).some(s=>kw.some(k=>s.name.includes(k))));
+  }
+  list.sort((a,b)=>{
+    const av=a.jif==null?-Infinity:a.jif, bv=b.jif==null?-Infinity:b.jif;
+    const ac=a.cas==null?99:a.cas, bc=b.cas==null?99:b.cas;
+    switch(state.sort){
+      case 'jif-desc': return bv-av;
+      case 'jif-asc':  return av-bv;
+      case 'cas-asc':  return ac-bc;
+      case 'name-asc': return (a.name||'').localeCompare(b.name||'');
+      default: return 0;
+    }
+  });
+  return list;
+}
+
+function runSearch(){
+  state.results = applyFilterSort(activeBaseList());
+  renderResults();
+}
+
+/* ============================================================
+   Render — results table
+   ============================================================ */
+function isFav(j){ return state.favorites.some(f=>keyOf(f)===keyOf(j)); }
+
+function renderResults(){
+  const container=$('resultsContainer');
+  const count=$('resultCount');
+  count.textContent=state.results.length;
+  $('viewLabel').textContent = state.view==='collections'?'Saved':'Found';
+  $('countNoun').textContent = state.view==='collections'?'collected journals':'matching records';
+
+  if(state.results.length===0){
+    let hint='';
+    if(state.view==='collections') hint='点击结果行右侧的 ☆ 即可收藏期刊。';
+    else if(liveOn()) hint='输入刊名（哪怕不规范，如 nature comm）会自动联想规范全名，选中即查 easyScholar。';
+    else hint='换个关键词、ISSN，或清除筛选条件。';
+    container.innerHTML='<div class="empty"><div class="empty-icon">✦</div>'+
+      (state.view==='collections'?'收藏夹为空。':'未找到匹配的期刊。')+
+      '<span class="hint">'+hint+'</span></div>';
+    return;
+  }
+
+  let html=(state.view==='collections'?groupToolbarHTML():'');
+  html+='<table class="result-table"><thead><tr>'+
+    '<th class="col-actions" scope="col"><span class="sr-only">操作</span>★ / 对比</th>'+
+    '<th scope="col" style="width:28%">Journal</th>'+
+    '<th scope="col" style="width:14%">ISSN / eISSN</th>'+
+    '<th scope="col" style="width:13%">Impact Factor</th>'+
+    '<th scope="col" style="width:15%">CAS / JCR</th>'+
+    '<th scope="col" style="width:26%">Subject / Ranks</th>'+
+    '</tr></thead><tbody>';
+
+  state.results.forEach((j,idx)=>{
+    const k=keyOf(j);
+    const fav=isFav(j);
+    const checked=state.selected.has(k)?'checked':'';
+    let trend='', trendCls='', trendSym='';
+    if(j.history && j.history.length>=2){
+      const last=j.history[j.history.length-1].value, prev=j.history[j.history.length-2].value;
+      const d=+(last-prev).toFixed(1);
+      trendCls=d>0?'up':(d<0?'down':''); trendSym=d>0?'↑':(d<0?'↓':'→');
+      trend=' <span class="jif-trend '+trendCls+'">'+trendSym+Math.abs(d)+'</span>';
+    }
+    const ifCell = j.jif!=null
+      ? '<span class="jif">'+j.jif.toFixed(1)+'</span>'+trend+(j.jcrQ?'<div class="q-cas-tag">JCR '+j.jcrQ+'</div>':'')
+      : '<span class="jif-na">—</span>'+(j.jcrQ?'<div class="q-cas-tag">JCR '+j.jcrQ+'</div>':'');
+
+    let casCell;
+    if(j.cas!=null){
+      casCell='<span class="q-badge q-'+j.cas+'">'+j.cas+'区</span><div class="q-cas-tag">中科院 '+(j.casTop?'TOP':(j.casText||'非TOP'))+'</div>';
+    }else if(j.casText){
+      casCell='<span class="q-badge q-0">'+esc(j.casText)+'</span>'+(j.casTop?'<div class="q-cas-tag">TOP</div>':'');
+    }else{
+      casCell='<span class="jif-na">—</span>';
+    }
+
+    let subjCell;
+    if(j.subjects && j.subjects.length){
+      subjCell=j.subjects.map((s,i)=>'<div class="subject-tag '+(i===0?'subject-tag-primary':'')+'"><span class="q-badge q-'+(s.cas||0)+'" style="margin-right:6px">'+(s.cas?s.cas+'区':'—')+'</span>'+esc(s.name)+'</div>').join('');
+    }else if(j.rawRanks){
+      const keys=Object.keys(j.rawRanks).slice(0,4);
+      subjCell=keys.map(rk=>'<div class="subject-tag">'+esc(RANK_LABELS[rk]||rk)+'：'+esc(j.rawRanks[rk])+'</div>').join('')||'<span class="jif-na">—</span>';
+    }else{
+      subjCell='<span class="jif-na">—</span>';
+    }
+
+    html+='<tr data-idx="'+idx+'">'+
+      '<td class="col-actions">'+
+        '<button class="mini-btn star-btn '+(fav?'on':'')+'" data-act="fav" data-idx="'+idx+'" aria-pressed="'+fav+'" aria-label="收藏/取消收藏" title="收藏">'+(fav?'★':'☆')+'</button>'+
+        '<br><input type="checkbox" class="cmp-check" data-act="cmp" data-idx="'+idx+'" '+checked+' aria-label="加入对比" title="加入对比">'+
+      '</td>'+
+      '<td class="row-clickable" tabindex="0" role="button" aria-label="查看 '+esc(j.name)+' 详情" data-open="'+idx+'">'+
+        '<div class="jrn-name">'+esc(j.name)+(j.casTop?'<span class="top-tag">TOP</span>':'')+'<span class="src-tag '+j._source+'">'+(j._source==='live'?'实时':'示例')+'</span>'+(j._group?'<span class="grp-chip">'+esc(j._group)+'</span>':'')+'</div>'+
+        '<div class="jrn-publisher">'+esc(j.publisher||'—')+(j.country&&j.country!=='—'?' · '+esc(j.country):'')+'</div>'+
+        (j._note?'<div class="grp-note">📝 '+esc(j._note)+'</div>':'')+
+      '</td>'+
+      '<td><div class="jrn-issn">'+esc(j.issn||'—')+'</div>'+(j.eissn&&j.eissn!==j.issn?'<div class="jrn-issn" style="color:var(--ink-muted)">'+esc(j.eissn)+'</div>':'')+'</td>'+
+      '<td>'+ifCell+'</td>'+
+      '<td>'+casCell+'</td>'+
+      '<td>'+subjCell+'</td>'+
+    '</tr>';
+  });
+  html+='</tbody></table>';
+  container.innerHTML=html;
+
+  // bind row open (click + keyboard)
+  container.querySelectorAll('[data-open]').forEach(cell=>{
+    const open=()=>openDetail(state.results[parseInt(cell.dataset.open)]);
+    cell.addEventListener('click',open);
+    cell.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();open();} });
+  });
+  container.querySelectorAll('[data-act="fav"]').forEach(b=>{
+    b.addEventListener('click',e=>{e.stopPropagation();toggleFav(state.results[parseInt(b.dataset.idx)]);});
+  });
+  container.querySelectorAll('[data-act="cmp"]').forEach(c=>{
+    c.addEventListener('click',e=>e.stopPropagation());
+    c.addEventListener('change',()=>toggleCompare(state.results[parseInt(c.dataset.idx)]));
+  });
+  container.querySelectorAll('[data-grp]').forEach(b=>{
+    b.addEventListener('click',()=>{ state.groupFilter=b.dataset.grp; runSearch(); });
+  });
+}
+
+/* 收藏夹分组筛选工具条 */
+function groupToolbarHTML(){
+  const groups=[...new Set(state.favorites.map(f=>(f._group||'').trim()).filter(Boolean))].sort();
+  const hasUngrouped=state.favorites.some(f=>!(f._group&&String(f._group).trim()));
+  const chip=(val,label)=>'<button class="chip '+(state.groupFilter===val?'active':'')+'" data-grp="'+esc(val)+'">'+esc(label)+'</button>';
+  let html='<div class="coll-tools"><span class="filter-label">分组</span>'+chip('all','全部');
+  groups.forEach(g=>html+=chip(g,g));
+  if(hasUngrouped) html+=chip('__none__','未分组');
+  html+='<span class="batch-hint" style="margin-left:auto">点开任一期刊可设置分组 / 备注</span></div>';
+  return html;
+}
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* ============================================================
+   Favorites + compare
+   ============================================================ */
+function toggleFav(j){
+  const k=keyOf(j);
+  if(isFav(j)){ state.favorites=state.favorites.filter(f=>keyOf(f)!==k); toast('已取消收藏'); }
+  else{ state.favorites.push(Object.assign({_group:'',_note:''}, j)); toast('已加入收藏夹'); }
+  saveFavs(); updateCounts();
+  if(state.view==='collections') runSearch(); else renderResults();
+}
+function toggleCompare(j){
+  const k=keyOf(j);
+  if(state.selected.has(k)) state.selected.delete(k); else state.selected.add(k);
+  updateCounts();
+}
+function updateCounts(){
+  const fc=$('favCount'), cc=$('cmpCount');
+  fc.textContent=state.favorites.length; fc.hidden=state.favorites.length===0;
+  cc.textContent=state.selected.size; cc.hidden=state.selected.size===0;
+}
+
+/* 对比视图：从收藏 + 实时/demo 中按 selected 取并集 */
+function collectSelected(){
+  const pool=[...state.favorites, ...state.liveResults, ...DEMO_JOURNALS];
+  const seen=new Set(), out=[];
+  pool.forEach(j=>{ const k=keyOf(j); if(state.selected.has(k)&&!seen.has(k)){seen.add(k);out.push(j);} });
+  return out;
+}
+
+function renderCompare(){
+  const container=$('resultsContainer');
+  const items=collectSelected();
+  $('resultCount').textContent=items.length;
+  $('viewLabel').textContent='Comparing'; $('countNoun').textContent='journals';
+  if(items.length===0){
+    container.innerHTML='<div class="empty"><div class="empty-icon">⇄</div>勾选结果行的对比框即可并排比较。<span class="hint">在「检索」或「收藏夹」里勾选 2 本以上期刊。</span></div>';
+    return;
+  }
+  const rows=[
+    ['影响因子 (IF)', j=>j.jif!=null?j.jif.toFixed(1):'—', 'max'],
+    ['5 年 IF', j=>j.jif5!=null?j.jif5.toFixed(1):'—', 'max'],
+    ['JCR 分区', j=>j.jcrQ||'—', null],
+    ['中科院分区', j=>j.cas!=null?(j.cas+'区'):(j.casText||'—'), 'min'],
+    ['中科院 TOP', j=>j.casTop?'是':'否', null],
+    ['ISSN', j=>j.issn||'—', null],
+    ['出版商', j=>j.publisher||'—', null],
+    ['数据来源', j=>j._source==='live'?'实时':'示例(DEMO)', null]
+  ];
+  // best 计算
+  const ifVals=items.map(j=>j.jif==null?-Infinity:j.jif);
+  const casVals=items.map(j=>j.cas==null?99:j.cas);
+  let html='<div class="cmp-tools"><button id="cmpCsv" class="icon-btn">↓ 导出对比 CSV</button>'+
+    '<button id="cmpPrint" class="icon-btn">⎙ 打印 / 存 PDF</button></div>';
+  html+='<table class="compare-table"><thead><tr><th class="rowhead">指标</th>';
+  items.forEach(j=>html+='<th>'+esc(j.name)+'</th>');
+  html+='</tr></thead><tbody>';
+  rows.forEach(([label,fn,best])=>{
+    html+='<tr><td class="rowhead">'+label+'</td>';
+    items.forEach((j,i)=>{
+      let cls='';
+      if(best==='max' && label==='影响因子 (IF)' && j.jif!=null && j.jif===Math.max(...ifVals)) cls='best';
+      if(best==='min' && j.cas!=null && j.cas===Math.min(...casVals)) cls='best';
+      html+='<td class="'+cls+'">'+esc(fn(j))+'</td>';
+    });
+    html+='</tr>';
+  });
+  html+='</tbody></table>';
+  container.innerHTML=html;
+  $('cmpCsv').addEventListener('click',exportCsv);
+  $('cmpPrint').addEventListener('click',()=>window.print());
+}
+
+/* ============================================================
+   CSV export
+   ============================================================ */
+function exportCsv(){
+  const list = state.view==='compare' ? collectSelected() : state.results;
+  if(!list.length){ toast('没有可导出的记录'); return; }
+  const head=['Name','Abbr','ISSN','eISSN','Publisher','Country','IF','IF_Year','JCR_Q','CAS','CAS_Top','Subjects','Group','Note','Source'];
+  const csv=[head.join(',')];
+  const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
+  list.forEach(j=>{
+    const subj=(j.subjects||[]).map(s=>s.name+(s.cas?'('+s.cas+'区)':'')).join('; ');
+    csv.push([q(j.name),q(j.abbr),q(j.issn),q(j.eissn),q(j.publisher),q(j.country),
+      q(j.jif!=null?j.jif:''),q(j.jifYear),q(j.jcrQ||''),q(j.cas!=null?j.cas:''),
+      q(j.casTop?'TOP':''),q(subj),q(j._group||''),q(j._note||''),q(j._source)].join(','));
+  });
+  const blob=new Blob(['﻿'+csv.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='journalquery_'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast('已导出 '+list.length+' 条 CSV'+(list.some(j=>j._source==='demo')?'（含示例数据）':''));
+}
+
+/* 单刊指标摘要（复制） */
+function metricSummary(j){
+  const parts=[j.name];
+  if(j.jif!=null) parts.push('IF '+j.jif.toFixed(1)+'('+j.jifYear+')');
+  if(j.jcrQ) parts.push('JCR '+j.jcrQ);
+  if(j.cas!=null) parts.push('中科院'+j.cas+'区'+(j.casTop?' TOP':''));
+  else if(j.casText) parts.push(j.casText+(j.casTop?' TOP':''));
+  if(j.issn&&j.issn!=='—') parts.push('ISSN '+j.issn);
+  parts.push('[来源:'+(j._source==='live'?'easyScholar':'DEMO示例,勿用于决策')+']');
+  return parts.join(' · ');
+}
+function copyText(txt){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast('已复制到剪贴板'),()=>fallbackCopy(txt));
+  }else fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{document.execCommand('copy');toast('已复制到剪贴板');}catch(e){toast('复制失败');}
+  ta.remove();
+}
+
+/* ============================================================
+   Detail modal
+   ============================================================ */
+let lastFocus=null;
+function openDetail(j){
+  if(!j) return;
+  lastFocus=document.activeElement;
+  $('modalTitle').textContent=j.name;
+  $('modalSubtitle').textContent=[j.abbr&&j.abbr!==j.name?j.abbr:'',
+    (j.issn&&j.issn!=='—')?'ISSN '+j.issn+(j.eissn&&j.eissn!==j.issn?' / '+j.eissn:''):'',
+    j.publisher&&j.publisher!=='—'?j.publisher:''].filter(Boolean).join(' · ');
+
+  const fav=isFav(j);
+  const favRec=getFav(j);
+  let html='<div class="modal-actions">'+
+    '<button class="act-btn primary" id="dFav">'+(fav?'★ 已收藏':'☆ 加入收藏')+'</button>'+
+    '<button class="act-btn" id="dCopy">⧉ 复制指标摘要</button>'+
+    '<button class="act-btn" id="dCmp">'+(state.selected.has(keyOf(j))?'✓ 已在对比':'⇄ 加入对比')+'</button>'+
+    '</div>';
+
+  // 收藏的期刊可设置分组 / 备注
+  if(favRec){
+    html+='<div class="fav-meta">'+
+      '<div class="fm-row"><label for="dGroup">分组（如：论文A候选）</label>'+
+        '<input type="text" id="dGroup" value="'+esc(favRec._group||'')+'" placeholder="未分组"></div>'+
+      '<div class="fm-row"><label for="dNote">备注</label>'+
+        '<textarea id="dNote" placeholder="录用周期、版面费、特刊方向…">'+esc(favRec._note||'')+'</textarea></div>'+
+    '</div>';
+  }
+
+  // stat grid
+  html+='<div class="stat-grid">'+
+    '<div class="stat-cell"><div class="stat-label">Impact Factor</div><div class="stat-value">'+(j.jif!=null?j.jif.toFixed(1):'—')+'</div><div class="stat-sub">'+(j.jif5!=null?'5-yr: '+j.jif5.toFixed(1):j.jifYear)+'</div></div>'+
+    '<div class="stat-cell"><div class="stat-label">CAS Partition</div><div class="stat-value">'+(j.cas!=null?'<span class="q-badge q-'+j.cas+'" style="font-size:1rem;padding:5px 12px">'+j.cas+'区</span>':(j.casText?esc(j.casText):'—'))+'</div><div class="stat-sub">'+(j.casTop?'TOP Journal':(j.casText||'—'))+'</div></div>'+
+    '<div class="stat-cell"><div class="stat-label">JCR Quartile</div><div class="stat-value">'+(j.jcrQ||'—')+'</div><div class="stat-sub">'+(j._source==='live'?'easyScholar':'2024 release')+'</div></div>'+
+    '<div class="stat-cell"><div class="stat-label">'+(j.h5!=null?'h5-index':'数据来源')+'</div><div class="stat-value">'+(j.h5!=null?j.h5:(j._source==='live'?'实时':'示例'))+'</div><div class="stat-sub">'+(j.h5!=null?'Google Scholar':(j._source==='live'?'easyScholar':'DEMO'))+'</div></div>'+
+    '</div>';
+
+  // history chart (demo only)
+  if(j.history && j.history.length>=2){
+    const maxVal=Math.max(...j.history.map(h=>h.value));
+    html+='<div class="detail-section"><div class="section-title">Impact Factor — History</div><div class="history-bars">'+
+      j.history.map(h=>'<div class="history-bar"><div class="bar-fill" style="height:'+((h.value/maxVal)*85)+'%" data-value="'+h.value.toFixed(1)+'"></div><div class="bar-label">'+h.year+'</div></div>').join('')+
+      '</div></div>';
+  }
+
+  // subjects (demo) or all ranks (live)
+  if(j.subjects && j.subjects.length){
+    html+='<div class="detail-section"><div class="section-title">Subject Categories & Rankings</div>'+
+      '<table class="detail-table"><thead><tr><th>Category (JCR)</th><th>CAS Partition</th><th>JCR Quartile</th><th>Rank</th></tr></thead><tbody>'+
+      j.subjects.map(s=>'<tr><td>'+esc(s.name)+'</td><td class="num"><span class="q-badge q-'+(s.cas||0)+'">'+(s.cas?s.cas+'区':'—')+'</span> '+(s.top?'<span class="top-tag">TOP</span>':'')+'</td><td class="num">'+(s.jcrQ||'—')+'</td><td class="num">'+(s.rank||'—')+'</td></tr>').join('')+
+      '</tbody></table></div>';
+  }else if(j.rawRanks && Object.keys(j.rawRanks).length){
+    html+='<div class="detail-section"><div class="section-title">All Ranks (easyScholar)</div>'+
+      '<table class="detail-table"><thead><tr><th>排名类型</th><th>值</th></tr></thead><tbody>'+
+      Object.keys(j.rawRanks).map(rk=>'<tr><td>'+esc(RANK_LABELS[rk]||rk.replace('custom:',''))+'</td><td class="num">'+esc(j.rawRanks[rk])+'</td></tr>').join('')+
+      '</tbody></table></div>';
+  }
+
+  // metadata
+  html+='<div class="detail-section"><div class="section-title">Bibliographic Metadata</div><dl class="meta-list">'+
+    '<dt>Publisher</dt><dd>'+esc(j.publisher||'—')+'</dd>'+
+    '<dt>Country</dt><dd>'+esc(j.country||'—')+'</dd>'+
+    '<dt>ISSN (Print)</dt><dd>'+esc(j.issn||'—')+'</dd>'+
+    '<dt>ISSN (Online)</dt><dd>'+esc(j.eissn||'—')+'</dd>'+
+    '<dt>Open Access</dt><dd>'+esc(j.openAccess||'—')+'</dd>'+
+    '<dt>Data Source</dt><dd>'+(j._source==='live'?'easyScholar（实时）':'<b style="color:var(--demo)">DEMO 示例数值 · 勿用于投稿决策</b>')+'</dd>'+
+    (j.cite?'<dt>Sample Citation</dt><dd style="font-style:italic">'+esc(j.cite)+'</dd>':'')+
+    '</dl></div>';
+
+  $('modalBody').innerHTML=html;
+  $('dFav').addEventListener('click',()=>{toggleFav(j);openDetail(j);});
+  $('dCopy').addEventListener('click',()=>copyText(metricSummary(j)));
+  $('dCmp').addEventListener('click',()=>{toggleCompare(j);openDetail(j);});
+  if(favRec){
+    const save=()=>{ const f=getFav(j); if(!f) return; f._group=$('dGroup').value.trim(); f._note=$('dNote').value.trim(); saveFavs(); };
+    $('dGroup').addEventListener('change',save);
+    $('dNote').addEventListener('change',save);
+  }
+
+  $('modalOverlay').classList.add('show');
+  document.body.style.overflow='hidden';
+  $('modalClose').focus();
+}
+function closeDetail(){
+  $('modalOverlay').classList.remove('show');
+  document.body.style.overflow='';
+  if(lastFocus&&lastFocus.focus) lastFocus.focus();
+}
+
+/* ============================================================
+   Autocomplete
+   - DEMO 模式：本地样本模糊匹配
+   - LIVE 模式：Crossref 期刊名联想（解决「刊名不规范查不到」）
+   ============================================================ */
+let acIndex=-1;
+let acSeq=0;
+function hideAc(){ $('autocomplete').classList.remove('show'); $('searchInput').setAttribute('aria-expanded','false'); }
+
+function renderAcItems(items, isLive){
+  const ac=$('autocomplete'); const inp=$('searchInput');
+  acIndex=-1;
+  if(!items.length){ hideAc(); return; }
+  ac.innerHTML=items.map((it,i)=>{
+    if(isLive){
+      return '<div class="autocomplete-item" role="option" id="ac-'+i+'" data-name="'+esc(it.title)+'" data-issn="'+esc(it.issn)+'" data-pub="'+esc(it.publisher)+'">'+
+        '<span class="ac-name">'+esc(it.title)+'</span>'+
+        '<span class="ac-meta">'+esc(it.issn||'—')+(it.publisher?' · '+esc(it.publisher):'')+'</span></div>';
+    }
+    const j=it;
+    return '<div class="autocomplete-item" role="option" id="ac-'+i+'" data-name="'+esc(j.name)+'">'+
+      '<span class="ac-name">'+esc(j.name)+'</span>'+
+      '<span class="ac-meta">'+esc(j.issn)+' · IF '+(j.jif!=null?j.jif.toFixed(1):'—')+' · '+(j.cas!=null?j.cas+'区':'—')+'</span></div>';
+  }).join('');
+  ac.classList.add('show'); inp.setAttribute('aria-expanded','true');
+  ac.querySelectorAll('.autocomplete-item').forEach(item=>item.addEventListener('click',()=>chooseAc(item)));
+}
+
+function updateAutocomplete(){
+  const q=state.query.trim();
+  acIndex=-1;
+  if(!q || state.mode==='subject'){ hideAc(); return; }
+  if(liveOn()){
+    if(state.mode!=='name'){ hideAc(); return; }
+    const seq=++acSeq;
+    crossrefSuggest(q).then(items=>{ if(seq===acSeq && state.query.trim()===q) renderAcItems(items, true); });
+  }else{
+    const ql=q.toLowerCase();
+    const matches=DEMO_JOURNALS.filter(j=>{
+      if(state.mode==='issn') return (j.issn||'').toLowerCase().includes(ql)||(j.eissn||'').toLowerCase().includes(ql);
+      return (j.name||'').toLowerCase().includes(ql)||(j.abbr||'').toLowerCase().includes(ql);
+    }).slice(0,7);
+    renderAcItems(matches, false);
+  }
+}
+function chooseAc(item){
+  const name=item.dataset.name;
+  $('searchInput').value=name; state.query=name;
+  hideAc();
+  if(liveOn()){
+    pendingMeta={issn:item.dataset.issn||'', publisher:item.dataset.pub||''};
+    liveLookup(name).then(runSearch);
+  }else{
+    runSearch();
+  }
+}
+function moveAc(dir){
+  const items=[...$('autocomplete').querySelectorAll('.autocomplete-item')];
+  if(!items.length) return;
+  acIndex=(acIndex+dir+items.length)%items.length;
+  items.forEach((it,i)=>it.classList.toggle('active',i===acIndex));
+  $('searchInput').setAttribute('aria-activedescendant', 'ac-'+acIndex);
+}
+
+/* ============================================================
+   View switching
+   ============================================================ */
+function setView(v){
+  state.view=v;
+  document.querySelectorAll('.view-link').forEach(l=>{
+    const on=l.dataset.view===v; l.classList.toggle('active',on); l.setAttribute('aria-current',on?'page':'false');
+  });
+  document.querySelector('.search-section').style.display = v==='search'?'':'none';
+  $('sortWrap').style.display = v==='compare'?'none':'';
+  if(v==='compare') renderCompare();
+  else runSearch();
+}
+
+function switchMode(mode){
+  state.mode=mode;
+  document.querySelectorAll('.search-tab').forEach(t=>{
+    const on=t.dataset.mode===mode; t.classList.toggle('active',on); t.setAttribute('aria-selected',on);
+  });
+  const ph={name:'e.g. Nature, Cell, JACS — 模糊匹配，支持中英文',
+    issn:'e.g. 0028-0836 — 输入 ISSN 或 eISSN',
+    subject:'e.g. Chemistry, Biology — 输入学科关键词'};
+  $('searchInput').placeholder=ph[mode];
+}
+
+/* ============================================================
+   Settings modal
+   ============================================================ */
+function openSettings(){
+  const s=state.settings;
+  $('useLiveToggle').checked=s.useLive;
+  $('proxyUrlInput').value=s.proxyUrl||'';
+  $('secretKeyInput').value=s.secretKey||'';
+  $('connStatus').textContent=''; $('connStatus').className='conn-status';
+  $('settingsOverlay').classList.add('show');
+  document.body.style.overflow='hidden';
+  $('useLiveToggle').focus();
+}
+function closeSettings(){ $('settingsOverlay').classList.remove('show'); document.body.style.overflow=''; }
+function readSettingsForm(){
+  return {useLive:$('useLiveToggle').checked, proxyUrl:$('proxyUrlInput').value.trim(), secretKey:$('secretKeyInput').value.trim()};
+}
+function saveSettingsFromForm(){
+  state.settings=readSettingsForm(); saveSettings(state.settings);
+  refreshModeUI(); runSearch(); closeSettings();
+  toast(liveOn()?'已启用实时数据源':'已切换回演示数据');
+}
+async function testConnection(){
+  const s=readSettingsForm(); const prev=state.settings; state.settings=s;
+  const st=$('connStatus'); st.className='conn-status'; st.textContent='测试中…';
+  try{
+    const res=await fetch(buildLiveUrl('Nature'),{method:'GET'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const json=await res.json();
+    if(json.code && json.code!==200 && json.code!=='200') throw new Error(json.msg||('code '+json.code));
+    st.className='conn-status ok'; st.textContent='✓ 连接成功，接口返回正常。';
+  }catch(e){
+    st.className='conn-status err';
+    st.textContent='✗ 失败：'+e.message+(s.proxyUrl?'':'（未配代理，浏览器直连通常被 CORS 拦截）');
+  }finally{ state.settings=prev; }
+}
+
+/* ============================================================
+   Wire up events
+   ============================================================ */
+const searchInput=$('searchInput');
+
+let acDebounce=null;
+searchInput.addEventListener('input',e=>{
+  state.query=e.target.value;
+  if(liveOn()){ clearTimeout(acDebounce); acDebounce=setTimeout(updateAutocomplete,260); }
+  else updateAutocomplete();
+});
+searchInput.addEventListener('keydown',e=>{
+  const ac=$('autocomplete'); const open=ac.classList.contains('show');
+  if(e.key==='ArrowDown'&&open){ e.preventDefault(); moveAc(1); }
+  else if(e.key==='ArrowUp'&&open){ e.preventDefault(); moveAc(-1); }
+  else if(e.key==='Enter'){
+    if(open&&acIndex>=0){ chooseAc(ac.querySelectorAll('.autocomplete-item')[acIndex]); return; }
+    ac.classList.remove('show');
+    if(liveOn()){ const n=state.query.trim(); if(n) liveLookup(n).then(runSearch); }
+    else runSearch();
+  }else if(e.key==='Escape'){ ac.classList.remove('show'); searchInput.setAttribute('aria-expanded','false'); }
+});
+
+document.addEventListener('click',e=>{ if(!e.target.closest('.search-input-wrap')) $('autocomplete').classList.remove('show'); });
+
+$('searchBtn').addEventListener('click',()=>{
+  if(liveOn()){ const n=state.query.trim(); if(n){ liveLookup(n).then(runSearch); } else toast('请输入期刊名'); }
+  else runSearch();
+});
+
+document.querySelectorAll('.search-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{ if(tab.disabled) return; switchMode(tab.dataset.mode); if(state.query) runSearch(); });
+});
+
+document.querySelectorAll('.chip').forEach(chip=>{
+  chip.addEventListener('click',()=>{
+    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active'); state.subject=chip.dataset.subject; runSearch();
+  });
+});
+
+$('sortBy').addEventListener('change',e=>{ state.sort=e.target.value; runSearch(); });
+$('exportCsvBtn').addEventListener('click',exportCsv);
+
+document.querySelectorAll('.view-link').forEach(l=>l.addEventListener('click',()=>setView(l.dataset.view)));
+
+// Detail modal
+$('modalClose').addEventListener('click',closeDetail);
+$('modalOverlay').addEventListener('click',e=>{ if(e.target.id==='modalOverlay') closeDetail(); });
+
+// Settings modal
+$('settingsBtn').addEventListener('click',openSettings);
+$('settingsClose').addEventListener('click',closeSettings);
+$('settingsOverlay').addEventListener('click',e=>{ if(e.target.id==='settingsOverlay') closeSettings(); });
+$('settingsSave').addEventListener('click',saveSettingsFromForm);
+$('settingsTest').addEventListener('click',testConnection);
+$('settingsClear').addEventListener('click',()=>{ $('proxyUrlInput').value=''; $('secretKeyInput').value=''; $('useLiveToggle').checked=false; });
+
+// Batch modal
+function openBatch(){ $('batchOverlay').classList.add('show'); document.body.style.overflow='hidden'; $('batchInput').focus(); }
+function closeBatch(){ $('batchOverlay').classList.remove('show'); document.body.style.overflow=''; }
+$('batchBtn').addEventListener('click',openBatch);
+$('batchClose').addEventListener('click',closeBatch);
+$('batchCloseBtn').addEventListener('click',closeBatch);
+$('batchOverlay').addEventListener('click',e=>{ if(e.target.id==='batchOverlay') closeBatch(); });
+$('batchStart').addEventListener('click',()=>batchLookup($('batchInput').value));
+$('clearLiveBtn').addEventListener('click',()=>{
+  if(!state.liveResults.length){ toast('工作区已是空的'); return; }
+  state.liveResults=[]; saveLive(); updateLiveStatus(); runSearch(); toast('已清空工作区（不影响收藏夹）');
+});
+
+// Global keys: Esc closes whichever modal is open; basic focus trap
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if($('batchOverlay').classList.contains('show')) closeBatch();
+    else if($('settingsOverlay').classList.contains('show')) closeSettings();
+    else if($('modalOverlay').classList.contains('show')) closeDetail();
+  }
+  if(e.key==='Tab'){
+    const ov=$('batchOverlay').classList.contains('show')?$('batchModal'):($('settingsOverlay').classList.contains('show')?$('settingsModal'):($('modalOverlay').classList.contains('show')?$('modal'):null));
+    if(!ov) return;
+    const f=ov.querySelectorAll('button,input,select,a[href],[tabindex]:not([tabindex="-1"])');
+    if(!f.length) return;
+    const first=f[0], last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+  }
+});
+
+/* ============================================================
+   Init
+   ============================================================ */
+refreshModeUI();
+updateCounts();
+runSearch();
+</script>
+
+</body>
+</html>
