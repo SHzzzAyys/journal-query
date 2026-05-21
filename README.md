@@ -7,6 +7,8 @@
 journal-query/
 ├── journal-query.html      # 主程序（纯 HTML+CSS+JS，无构建、无依赖，双击即开）
 ├── easyscholar-proxy.py    # 可选：本地 CORS 代理（仅标准库，启用实时数据时需要）
+├── cloudflare-worker.js    # 可选：公网 CORS 代理（部署到 Cloudflare Workers）
+├── wrangler.toml           # Cloudflare Workers 部署配置
 └── README.md
 ```
 
@@ -44,7 +46,21 @@ journal-query/
 
 1. **注册并获取 secret key**：<https://www.easyscholar.cc/console/user/open>
 
-2. **启动代理**（key 放环境变量，前端就不必填、也不会暴露给最终用户）：
+2. **启动代理**（key 放环境变量，前端就不必填、也不会暴露给最终用户）。
+
+   公网版本已部署 Cloudflare Worker：
+
+   ```text
+   https://journal-query-proxy.shangzzchin.workers.dev/rank
+   ```
+
+   生产环境请把 key 写入 Worker Secret：
+
+   ```powershell
+   npx wrangler secret put EASYSCHOLAR_KEY
+   ```
+
+   本地开发也可以启动随附 Python 代理：
 
    ```powershell
    # Windows PowerShell
@@ -58,7 +74,8 @@ journal-query/
 
 3. **在网页里配置**：打开 `journal-query.html` → 右上角 **⚙ 设置**：
    - 勾选「启用实时查询（easyScholar）」
-   - 「代理地址」填 `http://127.0.0.1:8787/rank`
+   - 公网版本默认使用 `https://journal-query-proxy.shangzzchin.workers.dev/rank`
+   - 本地代理则填 `http://127.0.0.1:8787/rank`
    - secret key 若已交给代理（步骤 2），此处**留空**
    - 点「测试连接」确认返回正常 → 「保存」
 

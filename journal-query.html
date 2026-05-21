@@ -604,14 +604,13 @@
       </div>
 
       <div class="callout">
-        <b>关于 CORS：</b>浏览器直连 easyScholar 会被跨域策略拦截。请配套运行随附的
-        <code>easyscholar-proxy.py</code>（<code>python easyscholar-proxy.py</code>），并在下方「代理地址」填
-        <code>http://127.0.0.1:8787/rank</code>。若 key 已通过环境变量交给代理，下方 key 可留空。
+        <b>关于 CORS：</b>浏览器直连 easyScholar 会被跨域策略拦截。公开版本已配置 Cloudflare Worker 代理：
+        <code>https://journal-query-proxy.shangzzchin.workers.dev/rank</code>。若 key 已通过 Worker Secret 交给代理，下方 key 可留空。
       </div>
 
       <div class="form-field">
         <label for="proxyUrlInput">代理地址 Proxy URL</label>
-        <input type="text" id="proxyUrlInput" placeholder="http://127.0.0.1:8787/rank">
+        <input type="text" id="proxyUrlInput" placeholder="https://journal-query-proxy.shangzzchin.workers.dev/rank">
         <div class="field-hint">留空则尝试浏览器直连（多数情况会因 CORS 失败）。</div>
       </div>
 
@@ -730,9 +729,10 @@ const LS_FAVS = 'jq_favorites_v1';
 const LS_LIVE  = 'jq_live_v1';
 const LIVE_TTL = 7*24*60*60*1000;  // 实时结果缓存有效期 7 天
 
+const DEFAULT_PROXY_URL = 'https://journal-query-proxy.shangzzchin.workers.dev/rank';
 function loadSettings(){
-  try{ return Object.assign({useLive:false, proxyUrl:'', secretKey:''}, JSON.parse(localStorage.getItem(LS_SETTINGS)||'{}')); }
-  catch(e){ return {useLive:false, proxyUrl:'', secretKey:''}; }
+  try{ return Object.assign({useLive:false, proxyUrl:DEFAULT_PROXY_URL, secretKey:''}, JSON.parse(localStorage.getItem(LS_SETTINGS)||'{}')); }
+  catch(e){ return {useLive:false, proxyUrl:DEFAULT_PROXY_URL, secretKey:''}; }
 }
 function saveSettings(s){ localStorage.setItem(LS_SETTINGS, JSON.stringify(s)); }
 function loadFavs(){
