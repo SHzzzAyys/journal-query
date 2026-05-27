@@ -797,7 +797,7 @@ function refreshModeUI(){
     banner.innerHTML='<span class="sb-icon">⚠</span><div><b>演示模式</b>：以下 '+DEMO_JOURNALS.length+' 条为<b>示例数值</b>，仅用于体验界面，<b>不得用于投稿决策</b>。需要真实数据请点右上角「设置」启用 easyScholar 实时查询。</div>';
     issnTab.disabled=false; subjTab.disabled=false;
     $('subjectFilters').classList.remove('disabled');
-    $('batchRow').hidden=true;
+    $('batchRow').hidden=false;
     $('footerSource').textContent='Source: demo · '+DEMO_JOURNALS.length+' records';
   }
   updateLiveStatus();
@@ -907,22 +907,70 @@ async function liveLookup(name){
   const btn=$('searchBtn'); btn.disabled=true; btn.textContent='查询中…';
   try{
     const r = await fetchRank(name, pendingMeta); pendingMeta=null;
-    if(!r.journal){ toast('未查到「'+name+'」的分区/影响因子数据'); }
+    if(!r.journal){ appendErrorResult(name, '未找到分区/影响因子数据'); toast('未查到「'+name+'」的分区/影响因子数据'); }
     else{ upsertLive(r.journal); toast(r.cached?'读取缓存：'+name:'已查到：'+name); }
   }catch(err){
     const proxied = !!(state.settings.proxyUrl||'').trim();
-    toast('查询失败：'+err.message + (proxied?'':'（疑似 CORS，请配置代理）'));
+    const msg = err.message + (proxied?'':'（疑似 CORS，请配置代理）');
+    appendErrorResult(name, msg);
+    toast('查询失败：'+msg);
   }finally{
     btn.disabled=false; btn.textContent='Search →';
   }
 }
 
-/* 批量查询：每条先经 Crossref 规范化再查 easyScholar，逐条带进度。 */
+/* 在结果容器顶部插入一条可重试的错误条目 */
+function appendErrorResult(name, errMsg){
+  const container=$('resultsContainer');
+  /* 如果当前是空状态（empty div），先清掉它再插错误条；否则直接前插 */
+  const errId='err-'+encodeURIComponent(name).replace(/%/g,'_');
+  const existing=document.getElementById(errId);
+  if(existing){ existing.remove(); }
+  const div=document.createElement('div');
+  div.id=errId;
+  div.style.cssText='padding:10px 14px;margin-bottom:8px;background:#fff0f0;border:1px solid var(--accent-soft);border-radius:2px;font-size:0.88rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap;';
+  div.innerHTML='❌ 查询失败：<strong>'+esc(name)+'</strong> — '+esc(errMsg)+
+    '&nbsp;<button class="icon-btn" style="font-size:0.72rem;padding:3px 10px" onclick="retryQuery(\''+esc(name).replace(/'/g,"&#39;")+'\');document.getElementById(\''+errId+'\').remove()">重试</button>';
+  /* 把错误条插在 resultsContainer 开头 */
+  if(container.firstChild){ container.insertBefore(div, container.firstChild); }
+  else container.appendChild(div);
+}
+
+/* 批量查询：
+   - DEMO 模式：直接在本地演示数据中模糊匹配，结果追加进结果区
+   - LIVE 模式：每条先经 Crossref 规范化再查 easyScholar，逐条带进度 */
 async function batchLookup(rawText){
   const names=[...new Set(String(rawText).split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean))];
   if(!names.length){ toast('请输入至少一个刊名'); return; }
   const prog=$('batchProgress'); const startBtn=$('batchStart');
   startBtn.disabled=true;
+
+  if(!liveOn()){
+    /* DEMO 模式：本地匹配，无需网络 */
+    prog.textContent='正在本地匹配演示数据…';
+    let matched=0; const notFound=[];
+    names.forEach(nm=>{
+      const ql=nm.toLowerCase();
+      const hit=DEMO_JOURNALS.filter(j=>(j.name||'').toLowerCase().includes(ql)||(j.abbr||'').toLowerCase().includes(ql));
+      if(hit.length){ matched++; }
+      else notFound.push(nm);
+    });
+    /* 演示模式下直接展示所有匹配词的联合结果：把所有名字合并为一次 query */
+    if(names.length===1){
+      state.query=$('searchInput').value=names[0];
+    }else{
+      /* 多刊名时先用第一个刊名填入输入框，并在结果里显示命中摘要 */
+      state.query='';
+      $('searchInput').value='';
+    }
+    prog.innerHTML='演示数据本地匹配完成：命中 <b>'+matched+'</b> / '+names.length+
+      (notFound.length?'<br>未命中（演示库无此刊）：'+notFound.map(n=>'<span style="color:var(--accent-soft)">'+esc(n)+'</span>'+'&nbsp;<button class="icon-btn" style="font-size:0.68rem;padding:2px 8px" onclick="retryQuery(\''+esc(n).replace(/'/g,"&#39;")+'\')">重试</button>').join('、'):'');
+    startBtn.disabled=false;
+    runSearch();
+    return;
+  }
+
+  /* LIVE 模式 */
   let ok=0, cached=0; const fails=[];
   for(let i=0;i<names.length;i++){
     const nm=names[i];
@@ -934,12 +982,21 @@ async function batchLookup(rawText){
       const r=await fetchRank(queryName, meta);
       if(r.journal){ upsertLive(r.journal); ok++; if(r.cached) cached++; }
       else fails.push(nm);
-    }catch(e){ fails.push(nm+'（'+e.message+'）'); }
-    await sleep(180);
+    }catch(e){ fails.push({name:nm, msg:e.message}); }
+    if(i<names.length-1) await sleep(500);
   }
   prog.innerHTML='完成：成功 <b>'+ok+'</b> / '+names.length+(cached?'（其中 '+cached+' 条来自缓存）':'')+
-    (fails.length?'<br>未查到：'+fails.map(esc).join('、'):'');
+    (fails.length?'<br>查询失败：'+fails.map(f=>'<span style="color:var(--accent-soft)">'+esc(f.name)+'</span>（'+esc(f.msg)+'）&nbsp;<button class="icon-btn" style="font-size:0.68rem;padding:2px 8px" onclick="retryQuery(\''+esc(f.name).replace(/'/g,"&#39;")+'\')">重试</button>').join('、'):'');
+  startBtn.disabled=false;
   runSearch();
+}
+
+/* 单条重试：关闭 batch modal，把刊名填回输入框并重新查询 */
+function retryQuery(name){
+  closeBatch();
+  $('searchInput').value=name; state.query=name;
+  if(liveOn()){ liveLookup(name).then(runSearch); }
+  else runSearch();
 }
 
 /* ============================================================
